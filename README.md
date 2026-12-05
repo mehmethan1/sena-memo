@@ -1,8 +1,8 @@
-# Bizim Dünya
+# Sena & Memo
 
 Mehmethan ve Sena ile low-poly bir adada birlikte gezinme oyunu (Unity 6 WebGL).
 
-Oyna: https://mehmethan1.github.io/bizim-dunya/
+Oyna: https://mehmethan1.github.io/sena-memo/
 
 - Bilgisayar: WASD yürü, Shift koş, Space zıpla, 1/2/3 el salla/dans/kalp, E pamuk şeker
 - Telefon: sol altta joystick, sağ altta zıpla / el salla / dans / kalp butonları, ekranı kaydırarak kamera
