@@ -111,10 +111,11 @@
     <kbd>1</kbd> el salla · <kbd>2</kbd> dans · <kbd>3</kbd> kalp<br><kbd>E</kbd>: pamuk şeker al/bırak<br>
     Fareyle sürükle: kamerayı döndür · Tekerlek: yakınlaş
   </div>
-  <div id="emotes" class="desktop-only">
+  <div id="emotes">
     <button class="round" data-e="1" title="El salla (1)">👋</button>
     <button class="round" data-e="2" title="Dans (2)">💃</button>
     <button class="round" data-e="3" title="Kalp (3)">❤️</button>
+    <button class="round touch-only" id="jumpBtn">ZIPLA</button>
   </div>
   <div id="prompt" class="hidden"></div>
   <div id="toast" class="hidden"></div>
@@ -180,7 +181,9 @@
   // ---------------------------------------------------------------- HUD
   document.querySelectorAll('#emotes [data-e]').forEach(function (b) {
     b.onclick = function () { U('Emote', b.dataset.e); canvas.focus(); };
+    b.addEventListener('touchstart', function (e) { e.preventDefault(); U('Emote', b.dataset.e); }, { passive: false });
   });
+  $('jumpBtn').addEventListener('touchstart', function (e) { e.preventDefault(); U('Jump'); }, { passive: false });
   $('prompt').onclick = function () { U('Interact'); };
   $('helpBtn').onclick = function () { $('help').classList.toggle('hidden'); canvas.focus(); };
   $('fsBtn').onclick = function () {
