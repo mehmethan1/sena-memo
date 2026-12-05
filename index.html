@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffd0e0">
+<title>Bizim Dünya</title>
+<style>
+  :root { --pink:#ff8fb5; --pink2:#ffd0e0; --ink:#3b2f45; --card:rgba(255,255,255,.88); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#bfe3f7; font-family:"Nunito","Segoe UI",system-ui,sans-serif; color:var(--ink); touch-action:none; user-select:none; -webkit-user-select:none; }
+  #unity-canvas { position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; background:#bfe3f7; }
+  .hidden { display:none !important; }
+  button { font:inherit; cursor:pointer; border:none; }
+
+  /* ----- yükleme + menü */
+  #menu { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(160deg,rgba(255,214,231,.55),rgba(190,228,255,.45)); backdrop-filter:blur(3px); z-index:10; padding:16px; overflow:auto; }
+  .panel { background:var(--card); border-radius:26px; padding:26px 28px 22px; width:min(560px,100%); box-shadow:0 18px 50px rgba(80,40,90,.25); text-align:center; }
+  h1 { margin:0 0 2px; font-size:40px; letter-spacing:.5px; color:#e2557f; text-shadow:0 3px 0 #ffd0e0; }
+  .sub { margin:0 0 16px; opacity:.75; font-size:15px; }
+  .chars { display:flex; gap:14px; justify-content:center; margin-bottom:14px; }
+  .char { flex:1; max-width:200px; background:#fff; border-radius:20px; padding:10px 10px 8px; border:3px solid transparent; transition:.15s; box-shadow:0 4px 14px rgba(0,0,0,.08); }
+  .char img { width:100%; aspect-ratio:1; border-radius:14px; object-fit:cover; display:block; }
+  .char b { display:block; margin-top:6px; font-size:17px; }
+  .char.sel { border-color:var(--pink); transform:translateY(-3px); box-shadow:0 10px 22px rgba(255,120,170,.35); }
+  input[type=text] { font:inherit; width:100%; padding:11px 14px; border-radius:14px; border:2px solid #f0d6e2; background:#fff; outline:none; font-size:16px; text-align:center; }
+  input[type=text]:focus { border-color:var(--pink); }
+  .row { display:flex; gap:10px; margin-top:12px; }
+  .btn { flex:1; padding:13px 10px; border-radius:16px; background:var(--pink); color:#fff; font-weight:800; font-size:16px; box-shadow:0 4px 0 #e2557f; transition:.1s; }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 #e2557f; }
+  .btn.alt { background:#7fb5ff; box-shadow:0 4px 0 #4f86d6; }
+  .btn.ghost { background:#fff; color:var(--ink); box-shadow:0 4px 0 #e6d6de; }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  #joinRow input { flex:1.2; text-transform:uppercase; letter-spacing:4px; font-weight:800; }
+  #loadWrap { margin-top:14px; font-size:13px; opacity:.85; }
+  #loadBar { height:10px; border-radius:6px; background:#f3dde7; overflow:hidden; margin-top:6px; }
+  #loadFill { height:100%; width:0; background:linear-gradient(90deg,#ff8fb5,#ffb86b); transition:width .2s; }
+  #msg { min-height:20px; margin-top:10px; font-size:14px; color:#c2416b; font-weight:700; }
+  .keys { margin-top:12px; font-size:12.5px; opacity:.7; line-height:1.6; }
+  kbd { background:#fff; border:1px solid #ddd; border-bottom-width:2px; border-radius:5px; padding:0 5px; font-family:inherit; font-size:12px; }
+
+  /* ----- oyun içi */
+  #hud { position:fixed; inset:0; pointer-events:none; z-index:5; }
+  #hud > * { pointer-events:auto; }
+  #room { position:absolute; left:12px; top:12px; background:var(--card); border-radius:16px; padding:8px 12px; font-size:14px; box-shadow:0 4px 14px rgba(0,0,0,.12); }
+  #room b { letter-spacing:3px; font-size:18px; color:#e2557f; }
+  #room button { margin-left:6px; padding:4px 9px; border-radius:10px; background:#ffe3ee; font-size:13px; }
+  #topRight { position:absolute; right:12px; top:12px; display:flex; gap:8px; }
+  .round { width:44px; height:44px; border-radius:50%; background:var(--card); font-size:20px; box-shadow:0 4px 14px rgba(0,0,0,.12); display:flex; align-items:center; justify-content:center; }
+  #emotes { position:absolute; right:14px; bottom:16px; display:flex; flex-direction:column; gap:10px; align-items:flex-end; }
+  #emotes .round { width:54px; height:54px; font-size:26px; }
+  #jumpBtn { width:76px !important; height:76px !important; font-size:15px !important; font-weight:800; background:var(--pink) !important; color:#fff; }
+  #prompt { position:absolute; left:50%; bottom:22%; transform:translateX(-50%); background:rgba(59,47,69,.82); color:#fff; padding:10px 18px; border-radius:18px; font-weight:800; font-size:16px; white-space:nowrap; }
+  #help { position:absolute; right:12px; top:66px; background:var(--card); border-radius:16px; padding:12px 16px; font-size:13.5px; line-height:1.75; box-shadow:0 4px 14px rgba(0,0,0,.12); }
+  #toast { position:absolute; left:50%; top:14px; transform:translateX(-50%); background:rgba(255,255,255,.95); padding:8px 16px; border-radius:14px; font-weight:700; font-size:14px; box-shadow:0 4px 14px rgba(0,0,0,.12); transition:opacity .4s; }
+  #joy { position:absolute; left:22px; bottom:22px; width:130px; height:130px; border-radius:50%; background:rgba(255,255,255,.35); border:3px solid rgba(255,255,255,.7); touch-action:none; }
+  #knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; background:rgba(255,255,255,.92); box-shadow:0 3px 10px rgba(0,0,0,.2); }
+  .desktop-only {} body.touch .desktop-only { display:none !important; }
+  body:not(.touch) .touch-only { display:none !important; }
+  @media (max-width:520px){ h1{font-size:32px} .panel{padding:18px 16px} }
+  @media (max-height:520px){ .panel{padding:14px 18px} h1{font-size:28px} .sub{margin-bottom:8px} .char img{max-height:110px} .chars{margin-bottom:8px} .row{margin-top:8px} }
+  html,body,#unity-canvas { height:100dvh; }
+  body.touch #emotes { right:calc(14px + env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom)); }
+  body.touch #joy { left:calc(22px + env(safe-area-inset-left)); bottom:calc(22px + env(safe-area-inset-bottom)); width:150px; height:150px; }
+  body.touch #emotes { flex-direction:row; flex-wrap:wrap-reverse; justify-content:flex-end; max-width:210px; align-items:center; }
+  body.touch #emotes .round { width:50px; height:50px; font-size:24px; }
+  body.touch #jumpBtn { width:84px !important; height:84px !important; }
+  body.touch #room { left:calc(10px + env(safe-area-inset-left)); top:calc(10px + env(safe-area-inset-top)); font-size:12px; padding:6px 10px; }
+  body.touch #room b { font-size:15px; }
+  body.touch #prompt { bottom:auto; top:22%; font-size:17px; padding:12px 20px; }
+  #rotate { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(59,47,69,.85); color:#fff; padding:14px 20px; border-radius:18px; font-weight:800; text-align:center; z-index:6; pointer-events:none; }
+  @media (orientation:landscape){ #rotate{display:none} }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+
+<div id="menu">
+  <div class="panel">
+    <h1>Bizim Dünya</h1>
+    <p class="sub">Karakterini seç, adada birlikte gezin 💕</p>
+    <div class="chars">
+      <div class="char sel" data-c="0"><img src="mehmethan.jpg" alt=""><b>Mehmethan</b></div>
+      <div class="char" data-c="1"><img src="sevgilim.jpg" alt=""><b>Sena</b></div>
+    </div>
+    <input type="text" id="name" maxlength="16" placeholder="Adın" value="Mehmethan">
+    <div class="row">
+      <button class="btn" id="soloBtn" disabled>Tek başına gez</button>
+      <button class="btn alt" id="hostBtn" disabled>Oda kur (online)</button>
+    </div>
+    <div class="row" id="joinRow">
+      <input type="text" id="code" maxlength="5" placeholder="KOD">
+      <button class="btn ghost" id="joinBtn" disabled>Odaya katıl</button>
+    </div>
+    <div id="msg"></div>
+    <div id="loadWrap"><span id="loadTxt">Dünya yükleniyor…</span><div id="loadBar"><div id="loadFill"></div></div></div>
+    <div class="keys desktop-only"><kbd>W A S D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Space</kbd> zıpla · <kbd>1</kbd> el salla · <kbd>2</kbd> dans · <kbd>3</kbd> kalp · <kbd>E</kbd> etkileşim · fareyle sürükle: kamera</div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="room" class="hidden"></div>
+  <div id="topRight">
+    <button class="round desktop-only" id="helpBtn" title="Kontroller">?</button>
+    <button class="round" id="fsBtn" title="Tam ekran">⛶</button>
+  </div>
+  <div id="help" class="hidden desktop-only">
+    <kbd>W A S D</kbd> / oklar: yürü<br><kbd>Shift</kbd>: koş · <kbd>Space</kbd>: zıpla<br>
+    <kbd>1</kbd> el salla · <kbd>2</kbd> dans · <kbd>3</kbd> kalp<br><kbd>E</kbd>: pamuk şeker al/bırak<br>
+    Fareyle sürükle: kamerayı döndür · Tekerlek: yakınlaş
+  </div>
+  <div id="emotes" class="desktop-only">
+    <button class="round" data-e="1" title="El salla (1)">👋</button>
+    <button class="round" data-e="2" title="Dans (2)">💃</button>
+    <button class="round" data-e="3" title="Kalp (3)">❤️</button>
+  </div>
+  <div id="prompt" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="joy" class="touch-only"><div id="knob"></div></div>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script>
+(function () {
+  var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
+  if (isTouch) document.body.classList.add('touch');
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $('unity-canvas');
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  var unity = null, unityReady = false, chosen = 0, started = false;
+  var names = ["Mehmethan", "Sena"];
+
+  // ---------------------------------------------------------------- Unity köprüsü
+  var bz = window.bz = {
+    joy: { x: 0, y: 0 },
+    unityReady: function () { unityReady = true; },
+    send: function (s) { net.sendLocal(s); },
+    prompt: function (t) {
+      var p = $('prompt');
+      if (!t) { p.classList.add('hidden'); return; }
+      p.textContent = isTouch ? t.replace(/^E · /, '👆 ') : t;
+      p.classList.remove('hidden');
+    }
+  };
+  function U(method, arg) { if (unity) unity.SendMessage('Game', method, arg === undefined ? '' : String(arg)); }
+
+  // ---------------------------------------------------------------- menü
+  document.querySelectorAll('.char').forEach(function (el) {
+    el.onclick = function () {
+      document.querySelectorAll('.char').forEach(function (x) { x.classList.remove('sel'); });
+      el.classList.add('sel');
+      var old = chosen; chosen = +el.dataset.c;
+      var n = $('name'); if (!n.value.trim() || n.value === names[old]) n.value = names[chosen];
+    };
+  });
+  function msg(t) { $('msg').textContent = t || ''; }
+  function toast(t) {
+    var el = $('toast'); el.textContent = t; el.classList.remove('hidden'); el.style.opacity = 1;
+    clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.opacity = 0; setTimeout(function () { el.classList.add('hidden'); }, 400); }, 2600);
+  }
+  function startGame() {
+    started = true;
+    U('StartGame', JSON.stringify({ c: chosen, n: $('name').value.trim() || names[chosen] }));
+    $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
+    canvas.focus();
+  }
+  $('soloBtn').onclick = function () { startGame(); };
+  $('hostBtn').onclick = function () { msg('Oda kuruluyor…'); net.host(); };
+  $('joinBtn').onclick = function () {
+    var c = $('code').value.trim().toUpperCase();
+    if (c.length < 4) { msg('Oda kodunu yaz (ör. K4LP2)'); return; }
+    msg('Bağlanıyor…'); net.join(c);
+  };
+  (function () { var q = new URLSearchParams(location.search).get('oda'); if (q) { $('code').value = q.toUpperCase(); msg('Davet kodu hazır — karakterini seçip "Odaya katıl"a bas'); } })();
+    $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
+
+  // ---------------------------------------------------------------- HUD
+  document.querySelectorAll('#emotes [data-e]').forEach(function (b) {
+    b.onclick = function () { U('Emote', b.dataset.e); canvas.focus(); };
+  });
+  $('prompt').onclick = function () { U('Interact'); };
+  $('helpBtn').onclick = function () { $('help').classList.toggle('hidden'); canvas.focus(); };
+  $('fsBtn').onclick = function () {
+    var d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else if (el.requestFullscreen) el.requestFullscreen(); else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    canvas.focus();
+  };
+
+  // sanal joystick
+  (function () {
+    var joy = $('joy'), knob = $('knob'), id = null, R = 50;
+    function set(t) {
+      var r = joy.getBoundingClientRect(), dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+      var m = Math.hypot(dx, dy); if (m > R) { dx *= R / m; dy *= R / m; }
+      knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      bz.joy.x = dx / R; bz.joy.y = -dy / R;
+    }
+    joy.addEventListener('touchstart', function (e) { e.preventDefault(); var t = e.changedTouches[0]; id = t.identifier; set(t); }, { passive: false });
+    joy.addEventListener('touchmove', function (e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === id) set(e.changedTouches[i]); }, { passive: false });
+    function end(e) { for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === id) { id = null; bz.joy.x = bz.joy.y = 0; knob.style.transform = ''; } }
+    joy.addEventListener('touchend', end); joy.addEventListener('touchcancel', end);
+  })();
+
+  // ---------------------------------------------------------------- ağ (PeerJS, ev sahibi aktarır)
+  var PREFIX = 'bizimdunya-v1-';
+  var net = {
+    peer: null, isHost: false, conns: {}, hostConn: null, myId: null, code: null,
+    count: function () { return Object.keys(this.conns).length + 1; },
+    newCode: function () { var a = 'ABCDEFGHJKLMNPRSTUVYZ23456789', s = ''; for (var i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return s; },
+    host: function (tries) {
+      var self = this; tries = tries || 0;
+      self.code = self.newCode(); self.isHost = true;
+      var p = self.peer = new Peer(PREFIX + self.code, { debug: 0 });
+      p.on('open', function (id) { self.myId = id; showRoom(); startGame(); toast('Oda hazır! Kodu sevgiline gönder: ' + self.code); });
+      p.on('connection', function (c) {
+        c.on('open', function () { self.conns[c.peer] = c; showRoom(); toast('Biri odaya katıldı 💕'); });
+        c.on('data', function (d) {
+          if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
+          d.id = c.peer; var s = JSON.stringify(d);
+          U('OnNet', s);
+          for (var k in self.conns) if (k !== c.peer && self.conns[k].open) self.conns[k].send(s);
+        });
+        c.on('close', function () { self.drop(c.peer); });
+        c.on('error', function () { self.drop(c.peer); });
+      });
+      p.on('error', function (e) {
+        if (e.type === 'unavailable-id' && tries < 4) { p.destroy(); self.host(tries + 1); return; }
+        if (!started) msg('Bağlantı hatası: ' + e.type); else toast('Bağlantı sorunu: ' + e.type);
+      });
+      p.on('disconnected', function () { try { p.reconnect(); } catch (e) {} });
+    },
+    drop: function (pid) {
+      if (!this.conns[pid]) return;
+      delete this.conns[pid];
+      var s = JSON.stringify({ t: 'bye', id: pid });
+      U('OnNet', s);
+      for (var k in this.conns) if (this.conns[k].open) this.conns[k].send(s);
+      showRoom(); toast('Biri odadan ayrıldı');
+    },
+    join: function (code) {
+      var self = this; self.code = code; self.isHost = false;
+      var p = self.peer = new Peer({ debug: 0 });
+      var timer = setTimeout(function () { if (!started) msg('Oda bulunamadı. Kodu kontrol et; oda kuran kişinin sayfası açık olmalı.'); }, 12000);
+      p.on('open', function (id) {
+        self.myId = id;
+        var c = self.hostConn = p.connect(PREFIX + code, { serialization: 'json' });
+        c.on('open', function () { clearTimeout(timer); showRoom(); startGame(); toast('Odaya katıldın 💕'); });
+        c.on('data', function (d) { U('OnNet', typeof d === 'string' ? d : JSON.stringify(d)); });
+        c.on('close', function () { toast('Oda kapandı (oda sahibi ayrıldı)'); $('room').innerHTML = 'Bağlantı koptu'; });
+      });
+      p.on('error', function (e) {
+        clearTimeout(timer);
+        var t = e.type === 'peer-unavailable' ? 'Bu kodla açık bir oda yok.' : 'Bağlantı hatası: ' + e.type;
+        if (!started) msg(t); else toast(t);
+      });
+    },
+    sendLocal: function (s) {
+      if (!this.peer || !this.myId) return;
+      if (this.isHost) {
+        var d = JSON.parse(s); d.id = this.myId; var out = JSON.stringify(d);
+        for (var k in this.conns) if (this.conns[k].open) this.conns[k].send(out);
+      } else if (this.hostConn && this.hostConn.open) this.hostConn.send(s);
+    }
+  };
+  function showRoom() {
+    var r = $('room'); r.classList.remove('hidden');
+    r.innerHTML = 'Oda: <b>' + net.code + '</b> <button id="copyBtn">Kopyala</button><br><span style="opacity:.75">' +
+      (net.isHost ? net.count() + ' kişi · sen oda sahibisin' : 'bağlısın') + '</span>';
+    $('copyBtn').onclick = function () {
+      var c = net.code;
+      (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { toast('Kod kopyalandı: ' + c); }, function () { toast('Kod: ' + c); });
+    };
+  }
+  window.addEventListener('beforeunload', function () { if (net.peer) net.peer.destroy(); });
+
+  // ---------------------------------------------------------------- Unity yükleme
+  var buildUrl = 'Build';
+  var config = {
+    arguments: [],
+    dataUrl: buildUrl + '/WebGL.data.unityweb',
+    frameworkUrl: buildUrl + '/WebGL.framework.js.unityweb',
+    codeUrl: buildUrl + '/WebGL.wasm.unityweb',
+    streamingAssetsUrl: 'StreamingAssets',
+    companyName: "Mehmethan",
+    productName: "Bizim Dünya",
+    productVersion: "0.1.0",
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2),
+    showBanner: function (m, type) { if (type === 'error') { console.error(m); msg('Hata: ' + m); } else console.warn(m); }
+  };
+  var script = document.createElement('script');
+  script.src = buildUrl + '/WebGL.loader.js';
+  script.onload = function () {
+    createUnityInstance(canvas, config, function (p) {
+      $('loadFill').style.width = Math.round(p * 100) + '%';
+      $('loadTxt').textContent = 'Dünya yükleniyor… %' + Math.round(p * 100);
+    }).then(function (inst) {
+      unity = inst;
+      $('loadWrap').classList.add('hidden');
+      ['soloBtn', 'hostBtn', 'joinBtn'].forEach(function (b) { $(b).disabled = false; });
+    }).catch(function (e) { msg('Yüklenemedi: ' + e); });
+  };
+  document.body.appendChild(script);
+})();
+</script>
+</body>
+</html>
