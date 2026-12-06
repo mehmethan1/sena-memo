@@ -286,11 +286,12 @@
 
   // ---------------------------------------------------------------- Unity yükleme
   var buildUrl = 'Build';
+  var SURUM = '?v=202612060441';   // her derlemede değişir: sayfa yenilenince yeni sürüm yüklenir
   var config = {
     arguments: [],
-    dataUrl: buildUrl + '/WebGL.data.unityweb',
-    frameworkUrl: buildUrl + '/WebGL.framework.js.unityweb',
-    codeUrl: buildUrl + '/WebGL.wasm.unityweb',
+    dataUrl: buildUrl + '/WebGL.data.unityweb' + SURUM,
+    frameworkUrl: buildUrl + '/WebGL.framework.js.unityweb' + SURUM,
+    codeUrl: buildUrl + '/WebGL.wasm.unityweb' + SURUM,
     streamingAssetsUrl: 'StreamingAssets',
     companyName: "Mehmethan",
     productName: "Sena _ Memo",
@@ -299,7 +300,7 @@
     showBanner: function (m, type) { if (type === 'error') { console.error(m); msg('Hata: ' + m); } else console.warn(m); }
   };
   var script = document.createElement('script');
-  script.src = buildUrl + '/WebGL.loader.js';
+  script.src = buildUrl + '/WebGL.loader.js' + SURUM;
   script.onload = function () {
     createUnityInstance(canvas, config, function (p) {
       $('loadFill').style.width = Math.round(p * 100) + '%';
